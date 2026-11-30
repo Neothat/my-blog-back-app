@@ -19,7 +19,7 @@ dependencies {
     implementation("org.springframework:spring-webmvc")
     implementation("org.springframework.data:spring-data-jdbc:3.5.13")
 
-    runtimeOnly("org.postgresql:postgresql:42.7.14")
+    runtimeOnly("com.h2database:h2:2.5.252")
 
     compileOnly("org.projectlombok:lombok:${lombokVersion}")
     annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
