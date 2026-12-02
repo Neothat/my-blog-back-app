@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -25,7 +26,7 @@ public class DatabaseConfig {
 
     @Bean
     public DataSourceInitializer dataSourceInitializer(DataSource dataSource) {
-        ClassPathResource resource = new ClassPathResource("schema.sql");
+        Resource resource = new ClassPathResource("schema.sql");
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator(resource);
         DataSourceInitializer initializer = new DataSourceInitializer();
 

@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'war'
 }
 
 group = 'ru.yandex.practicum'
@@ -7,6 +8,10 @@ version = '1.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
+}
+
+war {
+    archiveFileName = 'ROOT.war'
 }
 
 def lombokVersion = '1.18.48'
@@ -22,6 +27,7 @@ dependencies {
     runtimeOnly("com.h2database:h2:2.5.252")
 
     compileOnly("org.projectlombok:lombok:${lombokVersion}")
+    providedCompile("jakarta.servlet:jakarta.servlet-api:6.0.0")
     annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
 
     testImplementation("org.springframework:spring-test")
