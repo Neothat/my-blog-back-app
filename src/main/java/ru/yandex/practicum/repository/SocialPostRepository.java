@@ -7,7 +7,9 @@ import java.util.Optional;
 
 public interface SocialPostRepository {
 
-    List<SocialPost> findAll();
+    List<SocialPost> findAll(String query, String[] tags, int offset, int limit);
+
+    int count(String query, String[] tags);
 
     Optional<SocialPost> findById(Long id);
 

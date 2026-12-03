@@ -13,10 +13,7 @@ import ru.yandex.practicum.model.SocialPost;
 import ru.yandex.practicum.repository.SocialPostRepository;
 
 import java.sql.PreparedStatement;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Repository
 @RequiredArgsConstructor
@@ -25,8 +22,30 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
     private final JdbcTemplate jdbcTemplate;
 
     @Override
-    public List<SocialPost> findAll() {
-        return jdbcTemplate.query("SELECT ID, TITLE, TEXT, TAGS, LIKES_COUNT, IMAGE FROM SOCIAL_POSTS ORDER BY ID DESC", socialPostRowMapper);
+    public List<SocialPost> findAll(String query, String[] tags, int offset, int limit) {
+        List<Object> params = new ArrayList<>();
+
+        String sql = """
+                SELECT ID, TITLE, TEXT, TAGS, LIKES_COUNT, IMAGE
+                FROM SOCIAL_POSTS
+                %s
+                ORDER BY ID DESC
+                LIMIT ? OFFSET ?
+                """.formatted(buildSearchCondition(query, tags, params));
+
+        params.add(limit);
+        params.add(offset);
+
+        return jdbcTemplate.query(sql, socialPostRowMapper, params.toArray());
+    }
+
+    @Override
+    public int count(String query, String[] tags) {
+        List<Object> params = new ArrayList<>();
+
+        String sql = "SELECT COUNT(*) FROM SOCIAL_POSTS %s".formatted(buildSearchCondition(query, tags, params));
+
+        return Objects.requireNonNull(jdbcTemplate.queryForObject(sql, Integer.class, params.toArray()));
     }
 
     @Override
@@ -110,4 +129,22 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
                 resultSet.getBytes("IMAGE")
         );
     };
+
+    private String buildSearchCondition(String query, String[] tags, List<Object> params) {
+        StringBuilder sql = new StringBuilder(" WHERE 1 = 1");
+
+        if (query != null && !query.isBlank()) {
+            sql.append(" AND TITLE LIKE ?");
+            params.add("%" + query + "%");
+        }
+
+        if (tags != null) {
+            for (String tag : tags) {
+                sql.append(" AND ARRAY_CONTAINS(TAGS, ?)");
+                params.add(tag);
+            }
+        }
+
+        return sql.toString();
+    }
 }
