@@ -18,7 +18,6 @@ import javax.sql.DataSource;
 
 @Configuration
 @PropertySource("classpath:application.properties")
-@EnableTransactionManagement
 public class DatabaseConfig {
 
     @Bean
