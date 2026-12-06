@@ -23,8 +23,7 @@ public class JdbcCommentRepository implements CommentRepository {
 
     @Override
     public List<Comment> findAllByPostId(Long postId) {
-        return jdbcTemplate.query("SELECT ID, POST_ID, TEXT FROM COMMENTS",
-                commentRowMapper, postId);
+        return jdbcTemplate.query("SELECT ID, POST_ID, TEXT FROM COMMENTS WHERE POST_ID = ?", commentRowMapper, postId);
     }
 
     @Override
