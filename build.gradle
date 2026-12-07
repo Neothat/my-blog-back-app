@@ -1,12 +1,23 @@
 plugins {
     id 'java'
+    id 'war'
 }
 
 group = 'ru.yandex.practicum'
 version = '1.0-SNAPSHOT'
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 repositories {
     mavenCentral()
+}
+
+war {
+    archiveFileName = 'ROOT.war'
 }
 
 def lombokVersion = '1.18.48'
@@ -18,17 +29,28 @@ dependencies {
     implementation("org.springframework:spring-context")
     implementation("org.springframework:spring-webmvc")
     implementation("org.springframework.data:spring-data-jdbc:3.5.13")
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
 
-    runtimeOnly("org.postgresql:postgresql:42.7.14")
+    runtimeOnly("com.h2database:h2:2.5.252")
 
     compileOnly("org.projectlombok:lombok:${lombokVersion}")
+    providedCompile("jakarta.servlet:jakarta.servlet-api:6.0.0")
     annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
 
     testImplementation("org.springframework:spring-test")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("org.slf4j:slf4j-simple:2.0.18")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
 }
 
 test {
     useJUnitPlatform()
+
+    testLogging {
+        showStandardStreams = true
+    }
 }
