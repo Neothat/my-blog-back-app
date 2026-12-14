@@ -52,6 +52,21 @@ class JdbcSocialPostRepositoryTest {
     }
 
     @Test
+    void findAll_shouldTreatLikeSpecialCharactersAsLiterals() {
+        SocialPost post = createPost("Report 100%_ready!", "java");
+        createPost("Report 100Xready", "java");
+        String[] tags = new String[0];
+
+        for (String query : List.of("%", "_", "!", "100%_ready")) {
+            List<SocialPost> result = socialPostRepository.findAll(query, tags, 0, 10);
+
+            assertEquals(1, result.size(), query);
+            assertEquals(post.getId(), result.getFirst().getId(), query);
+            assertEquals(1, socialPostRepository.count(query, tags), query);
+        }
+    }
+
+    @Test
     void findAll_shouldFilterByAllTagsAndTitle() {
         SocialPost post = createPost("Spring Framework", "java", "web");
         createPost("Spring Data", "java");

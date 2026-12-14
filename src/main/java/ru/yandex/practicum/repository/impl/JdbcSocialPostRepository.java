@@ -134,8 +134,12 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
         StringBuilder sql = new StringBuilder(" WHERE 1 = 1");
 
         if (query != null && !query.isBlank()) {
-            sql.append(" AND TITLE LIKE ?");
-            params.add("%" + query + "%");
+            String escapedQuery = query.replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_");
+
+            sql.append(" AND TITLE LIKE ? ESCAPE '!'");
+            params.add("%" + escapedQuery + "%");
         }
 
         if (tags != null) {
