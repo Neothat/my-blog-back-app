@@ -3,11 +3,10 @@ package ru.yandex.practicum.repository.impl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.config.AppConfig;
 import ru.yandex.practicum.model.Comment;
 import ru.yandex.practicum.model.SocialPost;
 import ru.yandex.practicum.repository.CommentRepository;
@@ -17,8 +16,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringJUnitConfig(AppConfig.class)
-@TestPropertySource("classpath:application-test.properties")
+@SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class JdbcCommentRepositoryTest {
 
