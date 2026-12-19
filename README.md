@@ -16,6 +16,6 @@ java -jar target/my-blog-back-app-0.0.1-SNAPSHOT.jar
 
 ## Тестирование
 
-1. В терминале ./gradlew test
+1. В терминале ./mvnw test
 
 Для интеграционных тестов используется H2 in-memory и кеширование Spring-контекстов
