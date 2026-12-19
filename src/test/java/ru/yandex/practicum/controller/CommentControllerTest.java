@@ -5,14 +5,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.WebApplicationContext;
 import ru.yandex.practicum.dto.request.CreateCommentRequestDto;
 import ru.yandex.practicum.dto.request.UpdateCommentRequestDto;
 import ru.yandex.practicum.model.Comment;
@@ -24,12 +23,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class CommentControllerTest {
 
     @Autowired
-    private WebApplicationContext context;
+    private MockMvc mockMvc;
 
     @Autowired
     private CommentRepository commentRepository;
@@ -38,12 +38,10 @@ class CommentControllerTest {
     private SocialPostRepository socialPostRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private MockMvc mockMvc;
     private Long postId;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
         postId = socialPostRepository.create(new SocialPost(null, "Post", "Text", new String[]{"java"}, 0, null)).getId();
     }
 

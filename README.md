@@ -1,19 +1,14 @@
 # My Blog Backend
 
-Бэкенд приложения-блога, разрабатываемый в рамках третьего спринта
-
-Проект предполагает реализацию REST API для управления постами и комментариями
+Бэкенд приложения-блога, разрабатываемый в рамках третьего и четвертого спринта
 
 # Стэк
-
-Java 21, Spring Framework 6, Spring JDBC, H2, Gradle, Tomcat 10.1, JUnit 5, MockMvc
+Java 21, Spring Boot 3.5.16, Spring JDBC, H2, Maven, встроенный Tomcat, JUnit 5 и MockMvc
 
 ## Сборка и запуск
 
-1. В терминале ./gradlew clean build 
-2. Скопировать build/libs/ROOT.war в папку webapps Tomcat
-3. Запустить Tomcat
-4. Запустить фронтенд docker compose up -d
+./mvnw clean package
+java -jar target/my-blog-back-app-0.0.1-SNAPSHOT.jar
 
 ## БД
 
