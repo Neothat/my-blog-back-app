@@ -3,6 +3,9 @@ package ru.yandex.practicum.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -91,12 +94,13 @@ class SocialPostControllerTest {
         assertEquals(400, result.getResponse().getStatus());
     }
 
-    @Test
-    void findAll_whenPageNumberInvalid_shouldReturnBadRequest() throws Exception {
+    @ParameterizedTest
+    @CsvSource({"0, 5", "2147483647, 2", "1073741825, 4"})
+    void findAll_whenPaginationInvalid_shouldReturnBadRequest(String pageNumber, String pageSize) throws Exception {
         MvcResult result = mockMvc.perform(get("/api/posts")
                 .param("search", "")
-                .param("pageNumber", "0")
-                .param("pageSize", "5")).andReturn();
+                .param("pageNumber", pageNumber)
+                .param("pageSize", pageSize)).andReturn();
 
         assertEquals(400, result.getResponse().getStatus());
     }
@@ -149,6 +153,34 @@ class SocialPostControllerTest {
         assertEquals(0, response.get("likesCount").asInt());
         assertEquals(0, response.get("commentsCount").asInt());
         assertEquals(dto.text(), socialPostRepository.findById(id).orElseThrow().getText());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"text\":\"Text\"}",
+            "{\"title\":\"Post\"}",
+            "{\"title\":\"   \",\"text\":\"Text\"}"
+    })
+    void create_whenRequiredFieldMissingOrBlank_shouldReturnBadRequest(String body) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/posts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andReturn();
+
+        assertEquals(400, result.getResponse().getStatus());
+        assertEquals(0, socialPostRepository.count("", new String[0]));
+    }
+
+    @Test
+    void update_whenTitleTooLong_shouldReturnBadRequest() throws Exception {
+        SocialPost post = createPost("Post", "Text");
+        UpdatePostRequestDto dto = new UpdatePostRequestDto(post.getId(), "a".repeat(256), "New text", null);
+
+        MvcResult result = mockMvc.perform(put("/api/posts/{id}", post.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(dto))).andReturn();
+
+        assertEquals(400, result.getResponse().getStatus());
+        assertEquals("Post", socialPostRepository.findById(post.getId()).orElseThrow().getTitle());
     }
 
     @Test
@@ -205,6 +237,13 @@ class SocialPostControllerTest {
     }
 
     @Test
+    void incrementLikes_whenPostNotFound_shouldReturnNotFound() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/posts/{id}/likes", -1L)).andReturn();
+
+        assertEquals(404, result.getResponse().getStatus());
+    }
+
+    @Test
     void saveImage_shouldSaveImage() throws Exception {
         SocialPost post = createPost("Post", "Text");
         byte[] image = {1, 2, 3};
@@ -240,7 +279,7 @@ class SocialPostControllerTest {
     }
 
     private SocialPost createPost(String title, String text, String... tags) {
-        return socialPostRepository.create(new SocialPost(null, title, text, tags, 0, null));
+        return socialPostRepository.create(new SocialPost(null, title, text, tags, 0));
     }
 
     private JsonNode readJson(MvcResult result) throws Exception {
