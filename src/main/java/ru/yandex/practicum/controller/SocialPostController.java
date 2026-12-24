@@ -1,5 +1,6 @@
 package ru.yandex.practicum.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,13 +34,13 @@ public class SocialPostController {
     }
 
     @PostMapping
-    public PostResponseDto create(@RequestBody CreatePostRequestDto dto) {
+    public PostResponseDto create(@Valid @RequestBody CreatePostRequestDto dto) {
         return socialPostService.create(dto);
     }
 
     @PutMapping("/{id}")
     public PostResponseDto update(@PathVariable Long id,
-                                  @RequestBody UpdatePostRequestDto dto) {
+                                  @Valid @RequestBody UpdatePostRequestDto dto) {
         return socialPostService.update(id, dto);
     }
 

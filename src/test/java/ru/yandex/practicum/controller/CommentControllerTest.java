@@ -42,7 +42,7 @@ class CommentControllerTest {
 
     @BeforeEach
     void setUp() {
-        postId = socialPostRepository.create(new SocialPost(null, "Post", "Text", new String[]{"java"}, 0, null)).getId();
+        postId = socialPostRepository.create(new SocialPost(null, "Post", "Text", new String[]{"java"}, 0)).getId();
     }
 
     @Test
@@ -97,6 +97,29 @@ class CommentControllerTest {
         long id = response.get("id").asLong();
         assertComment(response, id, dto.text());
         assertEquals(dto.text(), commentRepository.findByPostIdAndId(postId, id).orElseThrow().getText());
+    }
+
+    @Test
+    void create_whenTextMissing_shouldReturnBadRequest() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/posts/{postId}/comments", postId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"postId\":%d}".formatted(postId))).andReturn();
+
+        assertEquals(400, result.getResponse().getStatus());
+        assertEquals(0, commentRepository.countByPostId(postId));
+    }
+
+    @Test
+    void update_whenTextBlank_shouldReturnBadRequest() throws Exception {
+        Comment comment = createComment("Comment");
+        UpdateCommentRequestDto dto = new UpdateCommentRequestDto(comment.getId(), "   ", postId);
+
+        MvcResult result = mockMvc.perform(put("/api/posts/{postId}/comments/{id}", postId, comment.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(dto))).andReturn();
+
+        assertEquals(400, result.getResponse().getStatus());
+        assertEquals("Comment", commentRepository.findByPostIdAndId(postId, comment.getId()).orElseThrow().getText());
     }
 
     @Test

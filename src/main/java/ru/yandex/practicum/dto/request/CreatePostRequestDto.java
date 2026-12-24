@@ -1,4 +1,11 @@
 package ru.yandex.practicum.dto.request;
 
-public record CreatePostRequestDto(String title, String text, String[] tags) {
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record CreatePostRequestDto(
+        @NotBlank @Size(max = 255) String title,
+        @NotBlank String text,
+        String[] tags
+) {
 }

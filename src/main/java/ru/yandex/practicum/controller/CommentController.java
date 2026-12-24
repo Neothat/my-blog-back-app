@@ -1,5 +1,6 @@
 package ru.yandex.practicum.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,14 +31,14 @@ public class CommentController {
 
     @PostMapping
     public CommentResponseDto create(@PathVariable Long postId,
-                                     @RequestBody CreateCommentRequestDto dto) {
+                                     @Valid @RequestBody CreateCommentRequestDto dto) {
         return commentService.create(postId, dto);
     }
 
     @PutMapping("/{id}")
     public CommentResponseDto update(@PathVariable Long postId,
                                      @PathVariable Long id,
-                                     @RequestBody UpdateCommentRequestDto dto) {
+                                     @Valid @RequestBody UpdateCommentRequestDto dto) {
         return commentService.update(postId, id, dto);
     }
 
