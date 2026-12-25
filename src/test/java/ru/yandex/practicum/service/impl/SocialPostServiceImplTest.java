@@ -100,6 +100,18 @@ class SocialPostServiceImplTest {
     }
 
     @Test
+    void findAll_shouldReturnZeroForPostsWithoutComments() {
+        SocialPost first = createPost("First", "Text");
+        createPost("Second", "Text");
+        commentRepository.create(new Comment(null, first.getId(), "Comment"));
+
+        PostPageResponseDto page = socialPostService.findAll("", 1, 5);
+
+        assertEquals(0, page.posts().get(0).commentsCount());
+        assertEquals(1, page.posts().get(1).commentsCount());
+    }
+
+    @Test
     void findAll_shouldTruncateTextAndCountComments() {
         SocialPost post = createPost("Post", "a".repeat(150), "java");
         commentRepository.create(new Comment(null, post.getId(), "Comment"));
@@ -189,7 +201,7 @@ class SocialPostServiceImplTest {
         assertEquals(dto.text(), updatedPost.getText());
         assertArrayEquals(dto.tags(), updatedPost.getTags());
         assertEquals(1, updatedPost.getLikesCount());
-        assertArrayEquals(image, updatedPost.getImage());
+        assertArrayEquals(image, socialPostRepository.findImageById(post.getId()).orElseThrow());
     }
 
     @Test
@@ -280,6 +292,6 @@ class SocialPostServiceImplTest {
     }
 
     private SocialPost createPost(String title, String text, String... tags) {
-        return socialPostRepository.create(new SocialPost(null, title, text, tags, 0, null));
+        return socialPostRepository.create(new SocialPost(null, title, text, tags, 0));
     }
 }

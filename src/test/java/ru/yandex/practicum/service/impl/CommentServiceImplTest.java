@@ -38,7 +38,7 @@ class CommentServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        SocialPost post = new SocialPost(null, "Post", "Text", new String[]{"java"}, 0, null);
+        SocialPost post = new SocialPost(null, "Post", "Text", new String[]{"java"}, 0);
 
         postId = socialPostRepository.create(post).getId();
     }

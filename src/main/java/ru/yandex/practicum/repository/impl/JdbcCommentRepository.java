@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
@@ -11,7 +12,9 @@ import ru.yandex.practicum.model.Comment;
 import ru.yandex.practicum.repository.CommentRepository;
 
 import java.sql.PreparedStatement;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -20,6 +23,7 @@ import java.util.Optional;
 public class JdbcCommentRepository implements CommentRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
     @Override
     public List<Comment> findAllByPostId(Long postId) {
@@ -64,6 +68,26 @@ public class JdbcCommentRepository implements CommentRepository {
     @Override
     public int countByPostId(Long postId) {
         return Objects.requireNonNull(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM COMMENTS WHERE POST_ID = ?", Integer.class, postId));
+    }
+
+    @Override
+    public Map<Long, Integer> countByPostIds(List<Long> postIds) {
+        if (postIds.isEmpty()) {
+            return Map.of();
+        }
+
+        String sql = """
+                SELECT POST_ID, COUNT(*) AS COMMENTS_COUNT
+                FROM COMMENTS
+                WHERE POST_ID IN (:postIds)
+                GROUP BY POST_ID
+                """;
+
+        Map<Long, Integer> counts = new HashMap<>();
+        namedParameterJdbcTemplate.query(sql, Map.of("postIds", postIds), rs -> {
+            counts.put(rs.getLong("POST_ID"), rs.getInt("COMMENTS_COUNT"));
+        });
+        return counts;
     }
 
     private final RowMapper<Comment> commentRowMapper = (resultSet, rowNum) -> {

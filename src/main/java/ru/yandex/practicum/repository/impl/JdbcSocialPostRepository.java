@@ -1,7 +1,6 @@
 package ru.yandex.practicum.repository.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -26,7 +25,7 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
         List<Object> params = new ArrayList<>();
 
         String sql = """
-                SELECT ID, TITLE, TEXT, TAGS, LIKES_COUNT, IMAGE
+                SELECT ID, TITLE, TEXT, TAGS, LIKES_COUNT
                 FROM SOCIAL_POSTS
                 %s
                 ORDER BY ID DESC
@@ -50,8 +49,14 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
 
     @Override
     public Optional<SocialPost> findById(Long id) {
-        return DataAccessUtils.optionalResult(jdbcTemplate.query("SELECT ID, TITLE, TEXT, TAGS, LIKES_COUNT, IMAGE FROM SOCIAL_POSTS WHERE ID = ?",
+        return DataAccessUtils.optionalResult(jdbcTemplate.query("SELECT ID, TITLE, TEXT, TAGS, LIKES_COUNT FROM SOCIAL_POSTS WHERE ID = ?",
                 socialPostRowMapper, id));
+    }
+
+    @Override
+    public boolean existsById(Long id) {
+        String sql = "SELECT EXISTS (SELECT 1 FROM SOCIAL_POSTS WHERE ID = ?)";
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(sql, Boolean.class, id));
     }
 
     @Override
@@ -70,7 +75,6 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
 
         socialPost.setId(Objects.requireNonNull(keyHolder.getKey()).longValue());
         socialPost.setLikesCount(0);
-        socialPost.setImage(null);
 
         return socialPost;
     }
@@ -96,14 +100,15 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
 
     @Override
     @Transactional
-    public int incrementLikes(Long id) {
+    public OptionalInt incrementLikes(Long id) {
         int updatedRows = jdbcTemplate.update("UPDATE SOCIAL_POSTS SET LIKES_COUNT = LIKES_COUNT + 1 WHERE ID = ?", id);
 
         if (updatedRows == 0) {
-            throw new EmptyResultDataAccessException(1);
+            return OptionalInt.empty();
         }
 
-        return Objects.requireNonNull(jdbcTemplate.queryForObject("SELECT LIKES_COUNT FROM SOCIAL_POSTS WHERE ID = ?", Integer.class, id));
+        Integer likesCount = jdbcTemplate.queryForObject("SELECT LIKES_COUNT FROM SOCIAL_POSTS WHERE ID = ?", Integer.class, id);
+        return OptionalInt.of(Objects.requireNonNull(likesCount));
     }
 
     @Override
@@ -125,8 +130,7 @@ public class JdbcSocialPostRepository implements SocialPostRepository {
                 resultSet.getString("TITLE"),
                 resultSet.getString("TEXT"),
                 Arrays.copyOf(tags, tags.length, String[].class),
-                resultSet.getInt("LIKES_COUNT"),
-                resultSet.getBytes("IMAGE")
+                resultSet.getInt("LIKES_COUNT")
         );
     };
 
