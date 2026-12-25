@@ -4,10 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.config.AppConfig;
 import ru.yandex.practicum.dto.request.CreatePostRequestDto;
 import ru.yandex.practicum.dto.request.UpdatePostRequestDto;
 import ru.yandex.practicum.dto.response.PostPageResponseDto;
@@ -22,8 +21,8 @@ import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringJUnitConfig(AppConfig.class)
-@TestPropertySource("classpath:application-test.properties")
+@SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class SocialPostServiceImplTest {
 
@@ -98,6 +97,18 @@ class SocialPostServiceImplTest {
         assertFalse(result.hasPrev());
         assertFalse(result.hasNext());
         assertEquals(1, result.lastPage());
+    }
+
+    @Test
+    void findAll_shouldReturnZeroForPostsWithoutComments() {
+        SocialPost first = createPost("First", "Text");
+        createPost("Second", "Text");
+        commentRepository.create(new Comment(null, first.getId(), "Comment"));
+
+        PostPageResponseDto page = socialPostService.findAll("", 1, 5);
+
+        assertEquals(0, page.posts().get(0).commentsCount());
+        assertEquals(1, page.posts().get(1).commentsCount());
     }
 
     @Test
@@ -190,7 +201,7 @@ class SocialPostServiceImplTest {
         assertEquals(dto.text(), updatedPost.getText());
         assertArrayEquals(dto.tags(), updatedPost.getTags());
         assertEquals(1, updatedPost.getLikesCount());
-        assertArrayEquals(image, updatedPost.getImage());
+        assertArrayEquals(image, socialPostRepository.findImageById(post.getId()).orElseThrow());
     }
 
     @Test
@@ -281,6 +292,6 @@ class SocialPostServiceImplTest {
     }
 
     private SocialPost createPost(String title, String text, String... tags) {
-        return socialPostRepository.create(new SocialPost(null, title, text, tags, 0, null));
+        return socialPostRepository.create(new SocialPost(null, title, text, tags, 0));
     }
 }

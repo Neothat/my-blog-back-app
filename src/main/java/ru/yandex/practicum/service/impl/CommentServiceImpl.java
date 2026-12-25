@@ -74,7 +74,7 @@ public class CommentServiceImpl implements CommentService {
     }
 
     private void checkPostExists(Long postId) {
-        if (socialPostRepository.findById(postId).isEmpty()) {
+        if (!socialPostRepository.existsById(postId)) {
             throw new NoSuchElementException("Не найден пост с id = %s".formatted(postId));
         }
     }

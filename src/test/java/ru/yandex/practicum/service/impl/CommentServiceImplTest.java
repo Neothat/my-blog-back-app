@@ -3,10 +3,9 @@ package ru.yandex.practicum.service.impl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.config.AppConfig;
 import ru.yandex.practicum.dto.request.CreateCommentRequestDto;
 import ru.yandex.practicum.dto.request.UpdateCommentRequestDto;
 import ru.yandex.practicum.dto.response.CommentResponseDto;
@@ -21,8 +20,8 @@ import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringJUnitConfig(AppConfig.class)
-@TestPropertySource("classpath:application-test.properties")
+@SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class CommentServiceImplTest {
 
@@ -39,7 +38,7 @@ class CommentServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        SocialPost post = new SocialPost(null, "Post", "Text", new String[]{"java"}, 0, null);
+        SocialPost post = new SocialPost(null, "Post", "Text", new String[]{"java"}, 0);
 
         postId = socialPostRepository.create(post).getId();
     }

@@ -10,7 +10,7 @@ public final class SocialPostMapper {
     private static final int MAX_PREVIEW_LENGTH = 128;
 
     public static SocialPost toModel(CreatePostRequestDto dto) {
-        return new SocialPost(null, dto.title(), dto.text(), dto.tags(), 0, null);
+        return new SocialPost(null, dto.title(), dto.text(), dto.tags(), 0);
     }
 
     public static void updateModel(SocialPost post, UpdatePostRequestDto dto) {
@@ -28,8 +28,11 @@ public final class SocialPostMapper {
     }
 
     private static String truncateText(String text) {
-        return text.length() > MAX_PREVIEW_LENGTH
-                ? text.substring(0, MAX_PREVIEW_LENGTH) + "…"
-                : text;
+        if (text.codePointCount(0, text.length()) <= MAX_PREVIEW_LENGTH) {
+            return text;
+        }
+
+        int endIndex = text.offsetByCodePoints(0, MAX_PREVIEW_LENGTH);
+        return text.substring(0, endIndex) + "…";
     }
 }

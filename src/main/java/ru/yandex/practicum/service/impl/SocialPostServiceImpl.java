@@ -1,7 +1,6 @@
 package ru.yandex.practicum.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.dto.request.CreatePostRequestDto;
@@ -16,6 +15,7 @@ import ru.yandex.practicum.service.SocialPostService;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
@@ -30,6 +30,11 @@ public class SocialPostServiceImpl implements SocialPostService {
     public PostPageResponseDto findAll(String search, int pageNumber, int pageSize) {
         if (pageNumber < 1 || pageSize < 1) {
             throw new IllegalArgumentException("Номер и размер страницы должны быть больше нуля");
+        }
+
+        long offset = (pageNumber - 1L) * pageSize;
+        if (offset > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Смещение страницы превышает допустимое значение");
         }
 
         List<String> words = new ArrayList<>();
@@ -49,11 +54,13 @@ public class SocialPostServiceImpl implements SocialPostService {
 
         String query = String.join(" ", words);
         String[] searchTags = tags.toArray(String[]::new);
-        int offset = (pageNumber - 1) * pageSize;
 
-        List<SocialPost> socialPosts = socialPostRepository.findAll(query, searchTags, offset, pageSize);
+        List<SocialPost> socialPosts = socialPostRepository.findAll(query, searchTags, (int) offset, pageSize);
+        List<Long> postIds = socialPosts.stream().map(SocialPost::getId).toList();
+        Map<Long, Integer> commentCounts = commentRepository.countByPostIds(postIds);
+
         List<PostResponseDto> socialPostsDetails = socialPosts.stream()
-                .map(post -> SocialPostMapper.toSummaryDto(post, commentRepository.countByPostId(post.getId())))
+                .map(post -> SocialPostMapper.toSummaryDto(post, commentCounts.getOrDefault(post.getId(), 0)))
                 .toList();
 
         int totalCount = socialPostRepository.count(query, searchTags);
@@ -106,11 +113,7 @@ public class SocialPostServiceImpl implements SocialPostService {
 
     @Override
     public int incrementLikes(Long id) {
-        try {
-            return socialPostRepository.incrementLikes(id);
-        } catch (EmptyResultDataAccessException e) {
-            throw new NoSuchElementException("Не найден пост с id = %s".formatted(id), e);
-        }
+        return socialPostRepository.incrementLikes(id).orElseThrow(() -> new NoSuchElementException("Не найден пост с id = %s".formatted(id)));
     }
 
     @Override

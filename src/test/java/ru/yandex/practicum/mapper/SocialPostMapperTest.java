@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SocialPostMapperTest {
 
     @Test
-    void toModel_shouldCreatePostWithoutIdLikesAndImage() {
+    void toModel_shouldCreatePostWithoutIdOrLikes() {
         CreatePostRequestDto dto = new CreatePostRequestDto("Post", "Text", new String[]{"java"});
 
         SocialPost result = SocialPostMapper.toModel(dto);
@@ -21,13 +21,11 @@ class SocialPostMapperTest {
         assertEquals(dto.text(), result.getText());
         assertArrayEquals(dto.tags(), result.getTags());
         assertEquals(0, result.getLikesCount());
-        assertNull(result.getImage());
     }
 
     @Test
-    void updateModel_shouldPreserveIdLikesAndImage() {
-        byte[] image = {1, 2, 3};
-        SocialPost post = new SocialPost(1L, "Old title", "Old text", new String[]{"java"}, 5, image);
+    void updateModel_shouldPreserveIdAndLikes() {
+        SocialPost post = new SocialPost(1L, "Old title", "Old text", new String[]{"java"}, 5);
         UpdatePostRequestDto dto = new UpdatePostRequestDto(1L, "New title", "New text", new String[]{"spring"});
 
         SocialPostMapper.updateModel(post, dto);
@@ -37,13 +35,12 @@ class SocialPostMapperTest {
         assertEquals(dto.text(), post.getText());
         assertArrayEquals(dto.tags(), post.getTags());
         assertEquals(5, post.getLikesCount());
-        assertArrayEquals(image, post.getImage());
     }
 
     @Test
     void toDto_shouldReturnFullText() {
         String text = "a".repeat(129);
-        SocialPost post = new SocialPost(1L, "Post", text, new String[0], 5, null);
+        SocialPost post = new SocialPost(1L, "Post", text, new String[0], 5);
 
         PostResponseDto result = SocialPostMapper.toDto(post, 3);
 
@@ -54,7 +51,7 @@ class SocialPostMapperTest {
 
     @Test
     void toSummaryDto_whenTextLongerThan128_shouldTruncateText() {
-        SocialPost post = new SocialPost(1L, "Post", "a".repeat(129), new String[0], 0, null);
+        SocialPost post = new SocialPost(1L, "Post", "a".repeat(129), new String[0], 0);
 
         PostResponseDto result = SocialPostMapper.toSummaryDto(post, 0);
 
@@ -62,9 +59,25 @@ class SocialPostMapperTest {
     }
 
     @Test
+    void toSummaryDto_whenEmojiIsLastCodePointInPreview_shouldKeepItIntact() {
+        String preview = "a".repeat(127) + "😀";
+        SocialPost post = new SocialPost(1L, "Post", preview + "b", new String[0], 0);
+
+        assertEquals(preview + "…", SocialPostMapper.toSummaryDto(post, 0).text());
+    }
+
+    @Test
+    void toSummaryDto_whenExactly128CodePointsIncludeEmoji_shouldKeepFullText() {
+        String text = "a".repeat(127) + "😀";
+        SocialPost post = new SocialPost(1L, "Post", text, new String[0], 0);
+
+        assertEquals(text, SocialPostMapper.toSummaryDto(post, 0).text());
+    }
+
+    @Test
     void toSummaryDto_whenTextExactly128_shouldKeepText() {
         String text = "a".repeat(128);
-        SocialPost post = new SocialPost(1L, "Post", text, new String[0], 0, null);
+        SocialPost post = new SocialPost(1L, "Post", text, new String[0], 0);
 
         PostResponseDto result = SocialPostMapper.toSummaryDto(post, 0);
 

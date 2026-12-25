@@ -3,22 +3,22 @@ package ru.yandex.practicum.repository.impl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.config.AppConfig;
 import ru.yandex.practicum.model.Comment;
 import ru.yandex.practicum.model.SocialPost;
 import ru.yandex.practicum.repository.CommentRepository;
 import ru.yandex.practicum.repository.SocialPostRepository;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringJUnitConfig(AppConfig.class)
-@TestPropertySource("classpath:application-test.properties")
+@SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class JdbcCommentRepositoryTest {
 
@@ -125,6 +125,19 @@ class JdbcCommentRepositoryTest {
     }
 
     @Test
+    void countByPostIds_shouldGroupOnlyRequestedPosts() {
+        Long secondId = createPost();
+        createComment(postId, "First");
+        createComment(postId, "Second");
+        createComment(secondId, "Third");
+        createComment(createPost(), "Outside the page");
+
+        Map<Long, Integer> counts = commentRepository.countByPostIds(List.of(postId, secondId));
+
+        assertEquals(Map.of(postId, 2, secondId, 1), counts);
+    }
+
+    @Test
     void countByPostId_shouldCountOnlyCommentsOfPost() {
         createComment(postId, "1 comment");
         createComment(postId, "2 comment");
@@ -135,7 +148,7 @@ class JdbcCommentRepositoryTest {
     }
 
     private Long createPost() {
-        return socialPostRepository.create(new SocialPost(null, "Post", "Text", new String[]{"java"}, 0, null)).getId();
+        return socialPostRepository.create(new SocialPost(null, "Post", "Text", new String[]{"java"}, 0)).getId();
     }
 
     private Comment createComment(Long id, String text) {

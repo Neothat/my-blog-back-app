@@ -1,4 +1,11 @@
 package ru.yandex.practicum.dto.request;
 
-public record UpdateCommentRequestDto(Long id, String text, Long postId) {
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+public record UpdateCommentRequestDto(
+        @NotNull Long id,
+        @NotBlank String text,
+        @NotNull Long postId
+) {
 }

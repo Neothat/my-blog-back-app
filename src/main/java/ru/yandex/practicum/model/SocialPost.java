@@ -13,5 +13,4 @@ public class SocialPost {
     private String text;
     private String[] tags;
     private int likesCount;
-    private byte[] image;
 }

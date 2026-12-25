@@ -2,11 +2,9 @@ package ru.yandex.practicum.repository.impl;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.EmptyResultDataAccessException;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.config.AppConfig;
 import ru.yandex.practicum.model.Comment;
 import ru.yandex.practicum.model.SocialPost;
 import ru.yandex.practicum.repository.CommentRepository;
@@ -16,8 +14,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringJUnitConfig(AppConfig.class)
-@TestPropertySource("classpath:application-test.properties")
+@SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class JdbcSocialPostRepositoryTest {
 
@@ -102,12 +100,19 @@ class JdbcSocialPostRepositoryTest {
         assertEquals(post.getText(), result.getText());
         assertArrayEquals(post.getTags(), result.getTags());
         assertEquals(0, result.getLikesCount());
-        assertNull(result.getImage());
     }
 
     @Test
     void findById_whenPostNotFound_shouldReturnEmpty() {
         assertTrue(socialPostRepository.findById(-1L).isEmpty());
+    }
+
+    @Test
+    void existsById_shouldCheckWhetherPostExists() {
+        SocialPost post = createPost("Post");
+
+        assertTrue(socialPostRepository.existsById(post.getId()));
+        assertFalse(socialPostRepository.existsById(-1L));
     }
 
     @Test
@@ -120,7 +125,6 @@ class JdbcSocialPostRepositoryTest {
         assertEquals("Text", savedPost.getText());
         assertArrayEquals(new String[]{"java", "spring"}, savedPost.getTags());
         assertEquals(0, savedPost.getLikesCount());
-        assertNull(savedPost.getImage());
     }
 
     @Test
@@ -147,12 +151,12 @@ class JdbcSocialPostRepositoryTest {
         assertEquals("New text", updatedPost.getText());
         assertArrayEquals(new String[]{"spring"}, updatedPost.getTags());
         assertEquals(1, updatedPost.getLikesCount());
-        assertArrayEquals(image, updatedPost.getImage());
+        assertArrayEquals(image, socialPostRepository.findImageById(post.getId()).orElseThrow());
     }
 
     @Test
     void update_whenPostNotFound_shouldReturnFalse() {
-        SocialPost post = new SocialPost(-1L, "Post", "Text", new String[0], 0, null);
+        SocialPost post = new SocialPost(-1L, "Post", "Text", new String[0], 0);
 
         assertFalse(socialPostRepository.update(post));
     }
@@ -177,14 +181,14 @@ class JdbcSocialPostRepositoryTest {
     void incrementLikes_shouldReturnNewCount() {
         SocialPost post = createPost("Post");
 
-        assertEquals(1, socialPostRepository.incrementLikes(post.getId()));
-        assertEquals(2, socialPostRepository.incrementLikes(post.getId()));
+        assertEquals(1, socialPostRepository.incrementLikes(post.getId()).orElseThrow());
+        assertEquals(2, socialPostRepository.incrementLikes(post.getId()).orElseThrow());
         assertEquals(2, socialPostRepository.findById(post.getId()).orElseThrow().getLikesCount());
     }
 
     @Test
-    void incrementLikes_whenPostNotFound_shouldThrowException() {
-        assertThrows(EmptyResultDataAccessException.class, () -> socialPostRepository.incrementLikes(-1L));
+    void incrementLikes_whenPostNotFound_shouldReturnEmpty() {
+        assertTrue(socialPostRepository.incrementLikes(-1L).isEmpty());
     }
 
     @Test
@@ -212,6 +216,6 @@ class JdbcSocialPostRepositoryTest {
     }
 
     private SocialPost createPost(String title, String... tags) {
-        return socialPostRepository.create(new SocialPost(null, title, "Text", tags, 0, null));
+        return socialPostRepository.create(new SocialPost(null, title, "Text", tags, 0));
     }
 }

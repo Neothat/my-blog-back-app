@@ -5,16 +5,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.WebApplicationContext;
-import ru.yandex.practicum.config.AppConfig;
-import ru.yandex.practicum.config.WebConfig;
 import ru.yandex.practicum.dto.request.CreateCommentRequestDto;
 import ru.yandex.practicum.dto.request.UpdateCommentRequestDto;
 import ru.yandex.practicum.model.Comment;
@@ -25,13 +22,14 @@ import ru.yandex.practicum.repository.SocialPostRepository;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
-@SpringJUnitWebConfig({AppConfig.class, WebConfig.class})
-@TestPropertySource(locations = "classpath:application-test.properties")
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
 @Transactional
 class CommentControllerTest {
 
     @Autowired
-    private WebApplicationContext context;
+    private MockMvc mockMvc;
 
     @Autowired
     private CommentRepository commentRepository;
@@ -40,13 +38,11 @@ class CommentControllerTest {
     private SocialPostRepository socialPostRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private MockMvc mockMvc;
     private Long postId;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
-        postId = socialPostRepository.create(new SocialPost(null, "Post", "Text", new String[]{"java"}, 0, null)).getId();
+        postId = socialPostRepository.create(new SocialPost(null, "Post", "Text", new String[]{"java"}, 0)).getId();
     }
 
     @Test
@@ -101,6 +97,29 @@ class CommentControllerTest {
         long id = response.get("id").asLong();
         assertComment(response, id, dto.text());
         assertEquals(dto.text(), commentRepository.findByPostIdAndId(postId, id).orElseThrow().getText());
+    }
+
+    @Test
+    void create_whenTextMissing_shouldReturnBadRequest() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/posts/{postId}/comments", postId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"postId\":%d}".formatted(postId))).andReturn();
+
+        assertEquals(400, result.getResponse().getStatus());
+        assertEquals(0, commentRepository.countByPostId(postId));
+    }
+
+    @Test
+    void update_whenTextBlank_shouldReturnBadRequest() throws Exception {
+        Comment comment = createComment("Comment");
+        UpdateCommentRequestDto dto = new UpdateCommentRequestDto(comment.getId(), "   ", postId);
+
+        MvcResult result = mockMvc.perform(put("/api/posts/{postId}/comments/{id}", postId, comment.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(dto))).andReturn();
+
+        assertEquals(400, result.getResponse().getStatus());
+        assertEquals("Comment", commentRepository.findByPostIdAndId(postId, comment.getId()).orElseThrow().getText());
     }
 
     @Test
